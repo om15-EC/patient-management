@@ -1,6 +1,8 @@
 package com.gl.patient_service.repository;
 
 import com.gl.patient_service.model.Patient;
+import com.gl.patient_service.model.PatientStatus;
+import com.gl.patient_service.dto.PatientStatisticsDTO;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -48,6 +50,27 @@ class PatientRepositoryTest {
     }
 
     // Test save and findById
+    @Test
+    void statisticsReturnsZerosForEmptyDatabase() {
+        assertEquals(new PatientStatisticsDTO(0, 0, 0, 0), patientRepository.getStatistics());
+    }
+
+    @Test
+    void statisticsReflectsStatusChangesAndDeletion() {
+        testPatient.setStatus(PatientStatus.ACTIVE);
+        patientRepository.saveAndFlush(testPatient);
+        patientRepository.saveAndFlush(testPatient2);
+        assertEquals(new PatientStatisticsDTO(2, 1, 1, 0), patientRepository.getStatistics());
+
+        testPatient2.setStatus(PatientStatus.FAILED);
+        patientRepository.saveAndFlush(testPatient2);
+        assertEquals(new PatientStatisticsDTO(2, 1, 0, 1), patientRepository.getStatistics());
+
+        patientRepository.delete(testPatient2);
+        patientRepository.flush();
+        assertEquals(new PatientStatisticsDTO(1, 1, 0, 0), patientRepository.getStatistics());
+    }
+
     @Test
     void testSavePatient() {
         // Act

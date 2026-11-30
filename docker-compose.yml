@@ -299,6 +299,62 @@ services:
       retries: 5
       start_period: 30s
 
+  ai-service-db:
+    container_name: ai-service-db
+    image: pgvector/pgvector:pg16
+    profiles: ["ai"]
+    ports:
+      - "127.0.0.1:5436:5432"
+    environment:
+      POSTGRES_DB: ai_db
+      POSTGRES_USER: ${DB_USERNAME}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - ai-service-db-data:/var/lib/postgresql/data
+    networks: [internal]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME} -d ai_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  ai-service:
+    container_name: ai-service
+    profiles: ["ai"]
+    build:
+      context: .
+      dockerfile: Dockerfile.ai-service
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      AI_DATABASE_URL: jdbc:postgresql://ai-service-db:5432/ai_db
+      DB_USERNAME: ${DB_USERNAME}
+      DB_PASSWORD: ${DB_PASSWORD}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_CHAT_MODEL: ${OPENAI_CHAT_MODEL:-gpt-4.1-mini}
+      OPENAI_EMBEDDING_MODEL: ${OPENAI_EMBEDDING_MODEL:-text-embedding-3-small}
+      INTERNAL_API_SECRET: ${INTERNAL_API_SECRET:-dev-internal-token}
+      CONSUL_HOST: consul
+      ZIPKIN_ENDPOINT: http://zipkin:9411/api/v2/spans
+    ports:
+      - "127.0.0.1:4006:4006"
+    stop_grace_period: 35s
+    networks: [internal]
+    depends_on:
+      ai-service-db:
+        condition: service_healthy
+      patient-service:
+        condition: service_healthy
+      analytics-service:
+        condition: service_started
+      consul:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:4006/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+
   api-gateway:
     build:
       context: ./api-gateway
@@ -447,6 +503,7 @@ services:
 # ================================
 
 volumes:
+  ai-service-db-data:
   auth-service-db:
   patient-service-db:
   billing-service-db:

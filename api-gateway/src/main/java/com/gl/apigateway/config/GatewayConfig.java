@@ -59,6 +59,13 @@ public class GatewayConfig {
                                         .setKeyResolver(userKeyResolver())))
                         .uri("lb://analytics-service"))
 
+                .route("ai-service-route", r -> r
+                        .path("/api/ai/**")
+                        .filters(f -> f.filter(jwtAuthenticationFilter)
+                                .requestRateLimiter(c -> c.setRateLimiter(rateLimiter())
+                                        .setKeyResolver(userKeyResolver())))
+                        .uri("lb://ai-service"))
+
                 .route("auth-admin-route", r -> r
                         .path("/api/admin/**")
                         .filters(f -> f.filter(jwtAuthenticationFilter))

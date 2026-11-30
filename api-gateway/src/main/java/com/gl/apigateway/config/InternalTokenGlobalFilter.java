@@ -25,7 +25,7 @@ public class InternalTokenGlobalFilter implements GlobalFilter, Ordered {
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
         String path = exchange.getRequest().getURI().getPath();
-        if (path.startsWith("/api/patients") || path.startsWith("/api/analytics") || path.startsWith("/api/admin")) {
+        if (path.startsWith("/api/patients") || path.startsWith("/api/analytics") || path.startsWith("/api/admin") || path.startsWith("/api/ai/")) {
             return chain.filter(exchange);
         }
         return chain.filter(stamp(exchange));

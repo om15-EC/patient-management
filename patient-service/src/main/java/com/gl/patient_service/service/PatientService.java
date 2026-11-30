@@ -3,6 +3,7 @@ package com.gl.patient_service.service;
 import com.gl.patient_service.dto.PageResponseDTO;
 import com.gl.patient_service.dto.PatientRequestDTO;
 import com.gl.patient_service.dto.PatientResponseDTO;
+import com.gl.patient_service.dto.PatientStatisticsDTO;
 import com.gl.patient_service.exception.EmailAlreadyExistException;
 import com.gl.patient_service.exception.PatientNotFoundById;
 import com.gl.patient_service.mapper.PatientMapper;
@@ -86,6 +87,10 @@ public class PatientService {
         return patientRepository.findById(id)
                 .map(PatientMapper::toDTO)
                 .orElseThrow(() -> new PatientNotFoundById("Patient not found: " + id));
+    }
+
+    public PatientStatisticsDTO getStatistics() {
+        return patientRepository.getStatistics();
     }
 
     @Transactional

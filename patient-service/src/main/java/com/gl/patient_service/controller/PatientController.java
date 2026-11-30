@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.gl.patient_service.dto.PageResponseDTO;
 import com.gl.patient_service.dto.PatientRequestDTO;
 import com.gl.patient_service.dto.PatientResponseDTO;
+import com.gl.patient_service.dto.PatientStatisticsDTO;
 import com.gl.patient_service.dto.validators.CreatePatientValidationGroup;
 import com.gl.patient_service.model.PatientStatus;
 import com.gl.patient_service.service.IdempotencyService;
@@ -62,6 +63,12 @@ public class PatientController {
 
         PatientResponseDTO patient = patientService.getPatientById(id);
         return ResponseEntity.ok().body(patient);
+    }
+
+    @GetMapping("/statistics")
+    @Operation(summary = "Get current patient counts by status (admin only)")
+    public PatientStatisticsDTO getStatistics() {
+        return patientService.getStatistics();
     }
 
     @PostMapping

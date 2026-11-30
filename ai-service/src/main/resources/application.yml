@@ -1,0 +1,56 @@
+server:
+  port: 4006
+  shutdown: graceful
+spring:
+  application:
+    name: ai-service
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+  datasource:
+    url: ${AI_DATABASE_URL:jdbc:postgresql://localhost:5436/ai_db}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+  flyway:
+    enabled: true
+  ai:
+    retry:
+      max-attempts: 1
+    openai:
+      api-key: ${OPENAI_API_KEY}
+      chat:
+        options:
+          model: ${OPENAI_CHAT_MODEL:gpt-4.1-mini}
+          temperature: 0.2
+          max-tokens: 2048
+      embedding:
+        options:
+          model: ${OPENAI_EMBEDDING_MODEL:text-embedding-3-small}
+          dimensions: 768
+    vectorstore:
+      pgvector:
+        table-name: vector_store_openai
+        dimensions: 768
+        initialize-schema: false
+        index-type: HNSW
+        distance-type: COSINE_DISTANCE
+  cloud:
+    consul:
+      host: ${CONSUL_HOST:localhost}
+      port: 8500
+      discovery:
+        instance-id: ${spring.application.name}:${server.port}
+        health-check-path: /actuator/health
+        health-check-interval: 10s
+app:
+  internal-token: ${INTERNAL_API_SECRET}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  tracing:
+    sampling:
+      probability: 1.0
+  zipkin:
+    tracing:
+      endpoint: ${ZIPKIN_ENDPOINT:http://localhost:9411/api/v2/spans}
