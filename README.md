@@ -434,9 +434,8 @@ It means the key's organization has no usable prepaid credits remaining. Resolve
 billing and retry; adding credits alone does not require a new key or Docker rebuild.
 A healthy container does not prove successful model inference or semantic retrieval.
 
-Read the [AI setup guide](ai-service/README.md) and the
-[detailed architecture and method walkthrough](<ai-service/ARCHITECTURE -ai service.md>)
-for call flows, security, SOLID tradeoffs, database lifecycle, and model switching.
+The AI-service configuration, API examples, indexing flow, and current limitations
+are described in this README. The implementation is under `ai-service/src`.
 
 ## Infrastructure
 
@@ -500,9 +499,7 @@ Current design limitations:
 - Shared internal secrets and development credentials are not a production service-identity design. Analytics access also relies on deployment/network trust.
 
 This is a development/portfolio implementation with documented tests and limitations,
-not a production-readiness claim. See the architecture guide's
-[verification](<ai-service/ARCHITECTURE -ai service.md#19-observability-and-verification>)
-and [limitations](<ai-service/ARCHITECTURE -ai service.md#20-limitations-and-improvements>) sections.
+not a production-readiness claim.
 
 ## Project Structure
 
@@ -521,9 +518,7 @@ patient-management/
 ├── ai-service/                 ← Optional Spring AI + OpenAI assistant
 │   ├── src/main/java/          ← Controller, tools, orchestration, clients, security
 │   ├── src/main/resources/db/migration/  ← Flyway V1 + V2 vector schemas
-│   ├── src/test/java/          ← AI service tests
-│   ├── README.md              ← AI setup and API examples
-│   └── ARCHITECTURE -ai service.md  ← Detailed implementation guide
+│   └── src/test/java/          ← AI service tests
 ├── logstash/
 │   └── pipeline/
 │       └── logstash.conf       ← Log pipeline config
