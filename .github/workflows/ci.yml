@@ -24,3 +24,17 @@ jobs:
 
       - name: Build and test patient-service
         run: mvn --batch-mode -f patient-service/pom.xml clean verify
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: patient-service-jacoco
+          path: patient-service/target/site/jacoco
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: patient-service-test-reports
+          path: patient-service/target/surefire-reports
