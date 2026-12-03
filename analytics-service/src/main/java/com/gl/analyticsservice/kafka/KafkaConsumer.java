@@ -35,6 +35,12 @@ public class KafkaConsumer {
         try {
             PatientEvent patientEvent = PatientEvent.parseFrom(event);
 
+            // An empty payload parses as a valid message with every field blank
+            if (patientEvent.getPatientId().isBlank()) {
+                log.warn("Ignoring event without a patientId");
+                return;
+            }
+
             EnrichedPatientData enriched = enrichmentService.enrich(
                     patientEvent.getDiagnosis(),
                     patientEvent.getCountry()
