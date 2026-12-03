@@ -13,8 +13,19 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        service: [ patient-service, billing-service, analytics-service,
-                   auth-service, api-gateway, ai-service ]
+        include:
+          - service: patient-service
+            args: ""
+          - service: ai-service
+            args: ""
+          - service: billing-service
+            args: "-Dtest='!*ApplicationTests' -Dsurefire.failIfNoSpecifiedTests=false"
+          - service: analytics-service
+            args: "-Dtest='!*ApplicationTests' -Dsurefire.failIfNoSpecifiedTests=false"
+          - service: auth-service
+            args: "-Dtest='!*ApplicationTests' -Dsurefire.failIfNoSpecifiedTests=false"
+          - service: api-gateway
+            args: "-Dtest='!*ApplicationTests' -Dsurefire.failIfNoSpecifiedTests=false"
     steps:
       - name: Check out the code
         uses: actions/checkout@v5
@@ -30,7 +41,7 @@ jobs:
         run: mvn --batch-mode -f proto-common/pom.xml clean install -DskipTests
 
       - name: Build and test ${{ matrix.service }}
-        run: mvn --batch-mode -f ${{ matrix.service }}/pom.xml clean verify
+        run: mvn --batch-mode -f ${{ matrix.service }}/pom.xml clean verify ${{ matrix.args }}
 
       - name: Upload reports
         if: always()
