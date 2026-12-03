@@ -21,7 +21,9 @@ public class BillingEventConsumer {
             log.info("Received billing event: {} for patientId: {}",
                     billingEvent.getStatus(), billingEvent.getPatientId());
 
-            if ("CREATED".equals(billingEvent.getStatus())) {
+            if (billingEvent.getAccountId().equals("ALREADY_EXISTS")){
+                log.info("Account already exists for patientId: {} " , billingEvent.getPatientId());
+            } else if ("CREATED".equals(billingEvent.getStatus())) {
                 emailService.sendWelcomeEmail(
                         billingEvent.getPatientEmail(),
                         billingEvent.getPatientName(),
