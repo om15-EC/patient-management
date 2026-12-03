@@ -2,13 +2,30 @@ name: CI
 
 on:
   push:
-#    branches: [ main ]
+    branches: [ main ]
   pull_request:
   workflow_dispatch:
 
 jobs:
   build-and-test:
+    name: build-and-test (${{ matrix.service }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - service: patient-service
+            args: ""
+          - service: ai-service
+            args: ""
+          - service: billing-service
+            args: "-Dtest='!*ApplicationTests' -Dsurefire.failIfNoSpecifiedTests=false"
+          - service: analytics-service
+            args: "-Dtest='!*ApplicationTests' -Dsurefire.failIfNoSpecifiedTests=false"
+          - service: auth-service
+            args: "-Dtest='!*ApplicationTests' -Dsurefire.failIfNoSpecifiedTests=false"
+          - service: api-gateway
+            args: "-Dtest='!*ApplicationTests' -Dsurefire.failIfNoSpecifiedTests=false"
     steps:
       - name: Check out the code
         uses: actions/checkout@v5
@@ -20,22 +37,25 @@ jobs:
           java-version: '17'
           cache: maven
 
-      - name: Build and install proto-common
+      - name: Install proto-common
         run: mvn --batch-mode -f proto-common/pom.xml clean install -DskipTests
 
-      - name: Build and test patient-service
-        run: mvn --batch-mode -f patient-service/pom.xml clean verify
+      - name: Build and test ${{ matrix.service }}
+        run: mvn --batch-mode -f ${{ matrix.service }}/pom.xml clean verify ${{ matrix.args }}
 
-      - name: Upload coverage report
+      - name: Upload reports
         if: always()
         uses: actions/upload-artifact@v5
         with:
-          name: patient-service-jacoco
-          path: patient-service/target/site/jacoco
+          name: ${{ matrix.service }}-reports
+          path: |
+            ${{ matrix.service }}/target/surefire-reports
+            ${{ matrix.service }}/target/site/jacoco
 
-      - name: Upload test reports
-        if: always()
-        uses: actions/upload-artifact@v5
-        with:
-          name: patient-service-test-reports
-          path: patient-service/target/surefire-reports
+  ci-ok:
+    if: always()
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail if any service failed
+        run: test "${{ needs.build-and-test.result }}" = "success"

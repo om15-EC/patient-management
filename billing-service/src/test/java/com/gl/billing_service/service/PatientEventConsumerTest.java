@@ -111,7 +111,7 @@ class PatientEventConsumerTest {
     }
 
     // ------------------------------------------------------------------ //
-    //  Duplicate: account already exists — ALREADY_EXISTS event published
+    //  Duplicate: account already exists — CREATED event published again
     // ------------------------------------------------------------------ //
 
     @Test
@@ -133,7 +133,7 @@ class PatientEventConsumerTest {
 
     @Test
     @SuppressWarnings("unchecked")
-    void consumerPatientEvent_duplicateAccountEvent_shouldHaveAlreadyExistsStatus() {
+    void consumerPatientEvent_duplicateAccountEvent_shouldPublishCreatedStatus() {
         // Given
         String patientId = "p-004";
         byte[] payload  = buildPatientCreatedEvent(patientId, "Dave", "dave@example.com");
@@ -148,7 +148,9 @@ class PatientEventConsumerTest {
 
         try {
             BillingEvent published = BillingEvent.parseFrom(payloadCaptor.getValue());
-            assertThat(published.getStatus()).isEqualTo("ALREADY_EXISTS");
+            // patient-service only activates a PENDING patient on CREATED
+            assertThat(published.getStatus()).isEqualTo("CREATED");
+            assertThat(published.getAccountId()).isEqualTo("ALREADY_EXISTS");
             assertThat(published.getPatientId()).isEqualTo(patientId);
         } catch (Exception e) {
             throw new RuntimeException("Failed to parse published BillingEvent", e);
