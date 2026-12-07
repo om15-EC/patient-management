@@ -208,6 +208,8 @@ services:
     depends_on:
         patient-service-db:
           condition: service_healthy
+        redis:
+          condition: service_healthy
         kafka:
           condition: service_healthy
         billing-service:
@@ -405,6 +407,7 @@ services:
       -client=0.0.0.0
       -bind=0.0.0.0
       -data-dir=/consul/data
+      -config-dir=/consul/config
       -rejoin
       -retry-join=consul
     volumes:
@@ -412,7 +415,7 @@ services:
     networks:
       - internal
     environment:
-      - CONSUL_LOCAL_CONFIG={"server_rejoin_age_max":"720h"}
+      - CONSUL_LOCAL_CONFIG={"server_rejoin_age_max":"87600h"}
     healthcheck:
       test: [ "CMD", "curl", "-f", "http://localhost:8500/v1/status/leader" ]
       interval: 10s
