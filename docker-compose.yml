@@ -205,6 +205,7 @@ services:
         MANAGEMENT_TRACING_SAMPLING_PROBABILITY: "1.0"
         MANAGEMENT_ZIPKIN_TRACING_ENDPOINT: http://zipkin:9411/api/v2/spans
         JAVA_TOOL_OPTIONS: "-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5006"
+        AWS_S3_ENDPOINT: http://localstack:4566
     depends_on:
         patient-service-db:
           condition: service_healthy
@@ -217,6 +218,8 @@ services:
         logstash:
           condition: service_started
         zipkin:
+          condition: service_healthy
+        localstack:
           condition: service_healthy
     networks:
         - internal
@@ -497,6 +500,25 @@ services:
       retries: 10
       start_period: 60s
 
+  localstack:
+    image: localstack/localstack:2026.11.2
+    container_name: localstack
+    ports:
+      - "4566:4566"
+    environment:
+      SERVICES: s3,sqs,sns,secretsmanager,lambda
+      PERSISTENCE: 1
+      LOCALSTACK_AUTH_TOKEN: ${LOCALSTACK_AUTH_TOKEN}
+    volumes:
+      - localstack-data:/var/lib/localstack
+    networks:
+      - internal
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request as u; u.urlopen('http://localhost:4566/_localstack/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
 
 # ================================
 # VOLUMES
@@ -512,6 +534,7 @@ volumes:
   consul-data:
   redis-data:
   elasticsearch-data:
+  localstack-data:
 
 # ================================
 # NETWORKS
