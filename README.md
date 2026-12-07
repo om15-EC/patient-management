@@ -243,9 +243,18 @@ MAILTRAP_HOST=sandbox.smtp.mailtrap.io
 MAILTRAP_PORT=2525
 MAILTRAP_USERNAME=your_mailtrap_username
 MAILTRAP_PASSWORD=your_mailtrap_password
+INTERNAL_API_SECRET=generate_with_openssl_rand_hex_32
 ```
 
-Leave `REDIS_PASSWORD` and `INTERNAL_API_SECRET` blank unless you want your own values. Compose then uses `dev-redis-password` and `dev-internal-token`. Kafka and the billing host are already set in `docker-compose.yml`.
+`INTERNAL_API_SECRET` is **required**. The gateway sends it to patient-service and ai-service, which trust the identity headers only when it matches. Compose refuses to start without it, so there is no public default. Generate one:
+
+```bash
+echo "INTERNAL_API_SECRET=$(openssl rand -hex 32)" >> .env
+```
+
+After changing it, recreate `api-gateway`, `patient-service` and `ai-service` together; a mismatch makes every gateway call fail with 401/403.
+
+Leave `REDIS_PASSWORD` blank unless you want your own value; Compose then uses `dev-redis-password`. Kafka and the billing host are already set in `docker-compose.yml`.
 
 ### 3. Build proto-common
 
@@ -453,6 +462,8 @@ failures. Patients deleted by the existing billing failure handler are not count
 The patient service also requires the trusted gateway internal token and admin role.
 
 ### Service Ports
+
+Debug ports (JDWP) are bound to `127.0.0.1`, so only this machine can attach a debugger. A JDWP connection can run arbitrary code in the JVM.
 
 | Service | Port | Debug Port |
 |---|---|---|
