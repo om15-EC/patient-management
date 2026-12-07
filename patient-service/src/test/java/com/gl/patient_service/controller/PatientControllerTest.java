@@ -220,7 +220,7 @@ class PatientControllerTest {
         mockMvc.perform(put("/patients/" + testId)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(patientRequestDTO)))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isNotFound());
 
         verify(patientService, times(1)).updatePatient(eq(testId), any(PatientRequestDTO.class));
     }
