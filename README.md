@@ -34,6 +34,7 @@ flowchart TD
     Gateway --> AI[AI Service :4006 - optional ai profile]
     Auth --> AuthDB[(Auth DB)]
     Patient --> PatientDB[(Patient DB)]
+    Patient -->|documents| S3[(AWS S3 - LocalStack locally)]
     Analytics --> AnalyticsDB[(Analytics DB)]
     Patient -->|patient events| Kafka[Kafka]
     Kafka --> Billing[Billing Service :4001]
@@ -82,6 +83,7 @@ services are separate from the request's business logic.
 | **Tracing** | OpenTelemetry · Zipkin |
 | **Email** | JavaMailSender · Mailtrap |
 | **Containerization** | Docker · Docker Compose |
+| **Object storage** | AWS S3 (AWS SDK for Java v2) · LocalStack for local development |
 
 ---
 
@@ -102,6 +104,7 @@ Core CRUD operations for patient management.
 - Outbox row is marked published only after Kafka acks the record
 - Optional `Idempotency-Key` header. The response is cached in Redis for 24 hours.
 - Redis caching (1 min list · 10 min single)
+- Document upload to S3 (PDF, PNG, JPEG; up to 10MB). Keys are generated server-side as `patients/{id}/<uuid>.<ext>`; the client's filename is never used.
 - Requires the gateway internal token plus `X-User-Email` / `X-User-Role`. A direct call with a forged role is rejected.
 
 ###  Billing Service (:4001)
@@ -255,6 +258,21 @@ mvn clean install -DskipTests
 cd ..
 ```
 
+### 3b. LocalStack (local AWS S3)
+
+Patient documents are stored in S3. Locally, [LocalStack](https://www.localstack.cloud/) emulates it on port 4566. Current LocalStack images need an auth token: create a free account, then add it to `.env`:
+
+```dotenv
+LOCALSTACK_AUTH_TOKEN=your_localstack_auth_token
+```
+
+Without it the container exits with code 55. After starting the stack (next step), create the bucket once; the `localstack-data` volume keeps it across restarts:
+
+```bash
+AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test AWS_DEFAULT_REGION=us-east-1 \
+  aws --endpoint-url=http://localhost:4566 s3 mb s3://patient-documents
+```
+
 ### 4. Start the regular services
 
 ```bash
@@ -369,6 +387,15 @@ Do not use `down -v` for a routine restart: it removes database volumes.
 | PUT | `/{id}` | ADMIN | Update patient |
 | PATCH | `/{id}` | ADMIN | Partial update |
 | DELETE | `/{id}` | ADMIN | Delete patient |
+| POST | `/{id}/documents` | ADMIN | Upload a document (multipart `file`) to S3; returns `201` with its key |
+
+```bash
+curl -X POST http://localhost:4004/api/patients/$PATIENT_ID/documents \
+  -H "Authorization: Bearer $ACCESS_TOKEN" \
+  -F "file=@report.pdf;type=application/pdf"
+```
+
+Empty files and types other than PDF/PNG/JPEG return `400`; an unknown patient returns `404` before anything is written to S3.
 
 ### AI Service (`/api/ai`) — ROLE_ADMIN only
 
@@ -469,6 +496,7 @@ The patient service also requires the trusted gateway internal token and admin r
 | Elasticsearch | 9200 | — |
 | Kibana | 5601 | — |
 | Zipkin | 9411 | — |
+| LocalStack (S3) | 4566 | — |
 
 
 ## Verification and Limitations
@@ -496,6 +524,7 @@ Current design limitations:
 - Content hashes do not include the embedding model/version; a model change needs explicit index migration.
 - Tool usage is requested by the prompt, not guaranteed for every answer. Generated answers need behavioral evaluation.
 - HTTP timeouts are per call, with no overall chat-turn deadline or complete spending budget.
+- S3 access uses LocalStack's `test` credentials and an endpoint override. Running against real AWS needs the default credentials chain (an IAM role), which `S3Config` does not switch to yet.
 - Shared internal secrets and development credentials are not a production service-identity design. Analytics access also relies on deployment/network trust.
 
 This is a development/portfolio implementation with documented tests and limitations,
