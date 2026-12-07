@@ -1,5 +1,7 @@
 # 🏥 Patient Management System
 
+[![CI](https://github.com/om15-EC/patient-management/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/om15-EC/patient-management/actions/workflows/ci.yml)
+
 A Java 17 microservices project for patient registration, billing workflows, authentication, and analytics. Spring Cloud Gateway validates JWTs, Kafka coordinates patient/billing events, and services own their PostgreSQL databases.
 
 An optional **Spring AI staff assistant** uses **OpenAI** for chat and embeddings, calls read-only patient/analytics tools, and stores its semantic index in **pgvector**. It is available to admins through the gateway.
@@ -18,6 +20,7 @@ An optional **Spring AI staff assistant** uses **OpenAI** for chat and embedding
 - [API Documentation](#api-documentation)
 - [AI Staff Assistant](#ai-staff-assistant)
 - [Infrastructure](#infrastructure)
+- [Continuous Integration](#continuous-integration)
 - [Verification and Limitations](#verification-and-limitations)
 - [Project Structure](#project-structure)
 
@@ -470,6 +473,22 @@ The patient service also requires the trusted gateway internal token and admin r
 | Kibana | 5601 | — |
 | Zipkin | 9411 | — |
 
+
+## Continuous Integration
+
+GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs on every pull request and on pushes to `main`:
+
+- A **matrix job** builds and tests each service in parallel: patient, ai, billing, analytics, auth and the gateway.
+- `proto-common` is installed first, because the services depend on its generated protobuf classes.
+- Each service runs `mvn clean verify`. Surefire and JaCoCo reports are uploaded as artifacts.
+- A final **`ci-ok`** job passes only when every matrix job passes, so branch protection needs to require just one check.
+
+Run the same build locally for one service:
+
+```bash
+mvn -f proto-common/pom.xml clean install -DskipTests
+mvn -f patient-service/pom.xml clean verify
+```
 
 ## Verification and Limitations
 
